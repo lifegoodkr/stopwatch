@@ -1,104 +1,192 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="랩 기록, 단축키, 다크 모드를 지원하는 뉴모피즘 스톱워치">
+<meta name="theme-color" content="#e3e8ee">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M12 2h8v3h-8z' fill='%230b6650'/%3E%3Ccircle cx='16' cy='18' r='11' fill='%23fff' stroke='%230b6650' stroke-width='3'/%3E%3Cpath d='M16 18V11' stroke='%230b6650' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <title>스톱워치</title>
+<script>
+  // 화면이 그려지기 전에 테마를 정해 깜빡임을 막음
+  (() => {
+    let saved = null;
+    try { saved = localStorage.getItem('stopwatch-theme'); } catch {}
+    const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  })();
+</script>
 <style>
   :root {
-    color-scheme: light dark;
+    color-scheme: light;
     --bg: #e3e8ee; --text: #2b3644; --muted: #566273;
-    --light: #ffffff; --dark: #b4bfcc; --go: #0b6650; --stop: #ab3024;
+    --light: #ffffff; --dark: #b4bfcc; --go: #0b6650; --stop: #ab3024; --on: #ffffff;
     --raised: 8px 8px 18px var(--dark), -8px -8px 18px var(--light);
     --raised-sm: 5px 5px 11px var(--dark), -5px -5px 11px var(--light);
     --inset: inset 5px 5px 11px var(--dark), inset -5px -5px 11px var(--light);
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #282d34; --text: #e8edf3; --muted: #a3afbd;
-      --light: #373e48; --dark: #171a1f; --go: #63d6ad; --stop: #ff9a8c;
-    }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #282d34; --text: #e8edf3; --muted: #a3afbd;
+    --light: #373e48; --dark: #171a1f; --go: #63d6ad; --stop: #ff9a8c; --on: #14201c;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body {
-    margin: 0; min-height: 100vh; padding: 10vh 24px 48px;
+    margin: 0; min-height: 100vh; min-height: 100dvh; padding: 32px 24px;
+    display: grid; place-items: center;
     background: var(--bg); color: var(--text);
     font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
   }
   main {
-    max-width: 500px; margin: 0 auto; padding: clamp(20px, 6vw, 36px);
-    border-radius: 32px; box-shadow: var(--raised);
+    width: 100%; max-width: 480px; padding: clamp(20px, 5vw, 36px);
+    display: grid; gap: 28px; border-radius: 32px; box-shadow: var(--raised);
   }
-  h1 { margin: 0; font-size: 1rem; font-weight: 600; color: var(--muted); text-align: center; }
-  #time {
-    margin: 20px 0 28px; padding: 32px 8px; border-radius: 22px;
-    box-shadow: var(--inset); text-align: center; white-space: nowrap;
-    font: 400 clamp(2rem, 11vw, 4rem)/1.1 "Segoe UI", system-ui, sans-serif;
-    font-variant-numeric: tabular-nums;
+  section { min-width: 0; }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  h1 { margin: 0; font-size: 1.125rem; }
+
+  .display {
+    container-type: inline-size; margin: 20px 0 28px; padding: 28px 8px 22px;
+    border-radius: 22px; box-shadow: var(--inset); text-align: center;
+    font-family: "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums;
   }
-  .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  #time { font-size: clamp(2rem, 17cqi, 4.25rem); line-height: 1.1; white-space: nowrap; }
+  #cs { font-size: .6em; color: var(--muted); }
+  #current { margin-top: 8px; font-size: 1rem; color: var(--muted); }
+
   button {
-    min-height: 60px; border: 0; border-radius: 18px;
+    min-height: 46px; padding: 0 12px; border: 1px solid transparent; border-radius: 16px;
     background: var(--bg); color: var(--text); box-shadow: var(--raised-sm);
-    font-family: inherit; font-size: 1.05rem; font-weight: 600; cursor: pointer;
-    transition: box-shadow .15s;
+    font-family: inherit; font-size: .9375rem; font-weight: 600; cursor: pointer;
+    transition: box-shadow .15s; touch-action: manipulation;
   }
-  #toggle { color: var(--go); }
-  #toggle.running { color: var(--stop); }
-  /* 누르는 동안과 작동 중에는 버튼이 안으로 들어간 모양 */
-  button:active:not(:disabled), #toggle.running { box-shadow: var(--inset); }
-  button:focus-visible { outline: 3px solid var(--text); outline-offset: 4px; }
-  button:disabled { color: var(--muted); opacity: .55; cursor: default; }
-  .hint { margin: 28px 0 0; text-align: center; font-size: .875rem; color: var(--muted); }
-  #table { margin-top: 24px; }
-  .well { padding: 12px; border-radius: 18px; box-shadow: var(--inset); }
+  .buttons { display: grid; grid-template-columns: 1fr 1.4fr; gap: 20px; }
+  .buttons button { min-height: 64px; font-size: 1.125rem; }
+  #toggle { background: var(--go); color: var(--on); }
+  #toggle.running { background: var(--stop); }
+  button:active:not(:disabled) { box-shadow: var(--inset); }
+  /* 작동 중에는 눌린 모양을 유지 */
+  #toggle:active, #toggle.running {
+    box-shadow: inset 4px 4px 10px rgb(0 0 0 / .3), inset -4px -4px 10px rgb(255 255 255 / .16);
+  }
+  button:focus-visible, #scroller:focus-visible { outline: 3px solid var(--text); outline-offset: 4px; }
+  button:disabled { color: var(--muted); opacity: .6; cursor: default; }
+
+  .hint {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px;
+    margin: 28px 0 0; padding: 0; list-style: none; font-size: .875rem; color: var(--muted);
+  }
+  kbd {
+    padding: 2px 7px; border-radius: 6px; font: 600 .8125rem "Segoe UI", system-ui, sans-serif;
+    color: var(--text); box-shadow: 2px 2px 4px var(--dark), -2px -2px 4px var(--light);
+  }
+
+  .summary { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 0 16px; text-align: center; }
+  .summary dt { font-size: .875rem; color: var(--muted); }
+  .summary dd { margin: 2px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #fastest { color: var(--go); }
+  #slowest { color: var(--stop); }
+  .well { padding: 12px; border-radius: 22px; box-shadow: var(--inset); }
   #scroller {
-    max-height: 248px; overflow-y: auto; padding: 0 6px;
+    height: 236px; overflow-y: auto; padding: 0 6px; border-radius: 8px;
     scrollbar-width: thin; scrollbar-color: var(--muted) transparent;
   }
-  #scroller:focus-visible { outline: 3px solid var(--text); outline-offset: 4px; }
-  #scrollKeys { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
-  #scrollKeys[hidden] { display: none; }
-  #scrollKeys button { min-height: 46px; font-size: .95rem; }
+  #empty {
+    height: 100%; margin: 0; display: grid; place-items: center;
+    text-align: center; color: var(--muted);
+  }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  th, td { padding: 10px 4px; text-align: right; }
+  th, td { padding: 10px 4px; text-align: right; white-space: nowrap; }
   td { border-top: 1px solid var(--dark); }
-  th { position: sticky; top: 0; background: var(--bg); font-size: .875rem; font-weight: 600; color: var(--muted); }
+  th { position: sticky; top: 0; background: var(--bg); font-size: .875rem; color: var(--muted); }
   th:first-child, td:first-child { text-align: left; }
+  .tag { margin-left: 8px; font-size: .8125rem; font-weight: 600; }
+  .fast .tag, .fast td:nth-child(2) { color: var(--go); }
+  .slow .tag, .slow td:nth-child(2) { color: var(--stop); }
+  .tools { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 14px; margin-top: 20px; }
+  .tools button { padding: 0 4px; white-space: nowrap; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 16px; padding: 10px 12px 10px 20px;
+    border-radius: 16px; background: var(--text); color: var(--bg); white-space: nowrap;
+  }
+  #toast button { min-height: 44px; background: transparent; color: inherit; box-shadow: none; text-decoration: underline; }
+  #toast button:focus-visible { outline-color: var(--bg); outline-offset: -4px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  @media (min-width: 720px) {
+    main { max-width: 920px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: center; }
+  }
+  @media (max-width: 374px) {
+    body { padding: 20px 14px; }
+    table, .summary dd { font-size: .8125rem; }
+    th, .tag { font-size: .75rem; }
+    .tag { margin-left: 4px; }
+  }
+  @media (hover: none) and (pointer: coarse) { .hint { display: none; } }
   @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+  @media (prefers-contrast: more) { button { border-color: currentColor; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>스톱워치</h1>
-  <div id="time" role="timer">00:00.00</div>
-  <div class="buttons">
-    <button id="second" type="button" disabled>랩</button>
-    <button id="toggle" type="button">시작</button>
-  </div>
-  <p class="hint">Space 시작/정지 · L 랩 · R 초기화 · ↑↓ 랩 스크롤</p>
-  <div id="table" hidden>
-  <div class="well">
-  <div id="scroller" tabindex="0" role="region" aria-label="랩 기록">
-  <table>
-    <thead><tr><th>랩</th><th>구간 기록</th><th>전체 시간</th></tr></thead>
-    <tbody id="laps"></tbody>
-  </table>
-  </div>
-  </div>
-  <div id="scrollKeys" hidden>
-    <button id="up" type="button">▲ 위로</button>
-    <button id="down" type="button">▼ 아래로</button>
-  </div>
-  </div>
+  <section aria-label="시간">
+    <header>
+      <h1>스톱워치</h1>
+      <button id="theme" type="button"></button>
+    </header>
+    <div class="display">
+      <div id="time" role="timer"><span id="hms">00:00</span><span id="cs">.00</span></div>
+      <div id="current">현재 랩 00:00.00</div>
+    </div>
+    <div class="buttons">
+      <button id="second" type="button" disabled>랩</button>
+      <button id="toggle" type="button">시작</button>
+    </div>
+    <ul class="hint">
+      <li><kbd>Space</kbd> 시작/정지</li>
+      <li><kbd>L</kbd> 랩</li>
+      <li><kbd>R</kbd> 초기화</li>
+      <li><kbd>↑</kbd> <kbd>↓</kbd> 스크롤</li>
+    </ul>
+  </section>
+  <section aria-label="랩">
+    <dl class="summary">
+      <div><dt>가장 빠름</dt><dd id="fastest">–</dd></div>
+      <div><dt>평균</dt><dd id="average">–</dd></div>
+      <div><dt>가장 느림</dt><dd id="slowest">–</dd></div>
+    </dl>
+    <div class="well">
+      <div id="scroller" tabindex="0" role="region" aria-label="랩 기록">
+        <p id="empty">시작한 뒤 랩을 누르면<br>기록이 여기에 쌓입니다</p>
+        <table id="table" hidden>
+          <thead><tr><th scope="col">랩</th><th scope="col">구간 기록</th><th scope="col">전체 시간</th></tr></thead>
+          <tbody id="laps"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="tools">
+      <button id="up" type="button" disabled>▲ 위</button>
+      <button id="down" type="button" disabled>▼ 아래</button>
+      <button id="copy" type="button" disabled>기록 복사</button>
+    </div>
+  </section>
 </main>
+<div id="toast" hidden><span>초기화했습니다</span><button id="undo" type="button">되돌리기</button></div>
+<div id="status" class="sr" role="status"></div>
 <script>
   const $ = id => document.getElementById(id);
-  const timeEl = $('time'), toggleBtn = $('toggle'), secondBtn = $('second');
-  let running = false, startedAt = 0, saved = 0, lastLap = 0, lapCount = 0;
+  const toggleBtn = $('toggle'), secondBtn = $('second'), scroller = $('scroller');
+  const STORE = 'stopwatch-state', THEME = 'stopwatch-theme';
+  let running = false, startedAt = 0, saved = 0;
+  let laps = []; // 랩을 누른 시점의 전체 시간(ms)
+  let frame = 0, undoState = null, toastTimer = 0, copyTimer = 0;
 
   // 화면 갱신 횟수가 아니라 실제 시각의 차이로 계산해 오차가 쌓이지 않음
   const elapsed = () => saved + (running ? performance.now() - startedAt : 0);
+  const say = text => { $('status').textContent = text; };
 
   function format(ms) {
     const cs = Math.floor(ms / 10);
@@ -108,54 +196,198 @@
       p(Math.floor(cs / 100) % 60) + '.' + p(cs % 100);
   }
 
-  function tick() {
-    timeEl.textContent = format(elapsed());
-    if (running) requestAnimationFrame(tick);
+  /* ---------- 저장 ---------- */
+  function save() {
+    const state = { running, saved, laps, startedWall: running ? Date.now() - (performance.now() - startedAt) : 0 };
+    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {}
   }
 
-  function updateButtons() {
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(STORE));
+      const ok = n => Number.isFinite(n) && n >= 0;
+      if (!s || !ok(s.saved) || !Array.isArray(s.laps) || !s.laps.every(ok)) return;
+      saved = s.saved;
+      laps = s.laps;
+      if (s.running && ok(s.startedWall)) {
+        // 창을 닫아 둔 동안 흐른 시간도 포함
+        startedAt = performance.now() - Math.max(0, Date.now() - s.startedWall);
+        running = true;
+      }
+    } catch {}
+  }
+
+  /* ---------- 화면 ---------- */
+  function drawTime() {
+    const now = elapsed(), text = format(now);
+    $('hms').textContent = text.slice(0, -3);
+    $('cs').textContent = text.slice(-3);
+    $('current').textContent = '현재 랩 ' + format(now - (laps.at(-1) ?? 0));
+  }
+
+  function tick() {
+    drawTime();
+    frame = running ? requestAnimationFrame(tick) : 0;
+  }
+
+  function drawTitle() {
+    document.title = running || saved ? format(elapsed()).slice(0, -3) + ' · 스톱워치' : '스톱워치';
+  }
+
+  function drawControls() {
     toggleBtn.textContent = running ? '정지' : saved ? '계속' : '시작';
     toggleBtn.classList.toggle('running', running);
     secondBtn.textContent = !running && saved ? '초기화' : '랩';
-    secondBtn.disabled = !running && !saved;
+    const idle = !running && !saved;
+    if (idle && document.activeElement === secondBtn) toggleBtn.focus();
+    secondBtn.disabled = idle;
+    $('up').disabled = $('down').disabled = !canScroll();
+    $('copy').disabled = !laps.length;
   }
 
+  const split = i => laps[i] - (laps[i - 1] ?? 0);
+
+  function addRow(i) {
+    const row = $('laps').insertRow(0);
+    for (const v of [i + 1, format(split(i)), format(laps[i])]) row.insertCell().textContent = v;
+  }
+
+  function markLaps() {
+    for (const row of document.querySelectorAll('.fast, .slow')) {
+      row.className = '';
+      row.querySelector('.tag').remove();
+    }
+    const splits = laps.map((_, i) => split(i));
+    const min = Math.min(...splits), max = Math.max(...splits);
+    $('fastest').textContent = laps.length ? format(min) : '–';
+    $('slowest').textContent = laps.length ? format(max) : '–';
+    $('average').textContent = laps.length ? format(laps.at(-1) / laps.length) : '–';
+    if (laps.length < 2) return;
+    if (format(min) === format(max)) return;
+    const mark = (i, cls, text) => {
+      const row = $('laps').rows[laps.length - 1 - i];
+      row.className = cls;
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = text;
+      row.cells[0].append(tag);
+    };
+    mark(splits.indexOf(min), 'fast', '빠름');
+    mark(splits.indexOf(max), 'slow', '느림');
+  }
+
+  function drawAll() {
+    $('laps').replaceChildren();
+    laps.forEach((_, i) => addRow(i));
+    markLaps();
+    $('table').hidden = !laps.length;
+    $('empty').hidden = !!laps.length;
+    drawTime();
+    drawTitle();
+    drawControls();
+    cancelAnimationFrame(frame);
+    if (running) frame = requestAnimationFrame(tick);
+  }
+
+  /* ---------- 동작 ---------- */
   function toggle() {
+    hideToast();
     if (running) {
       saved = elapsed();
       running = false;
+      say('정지 ' + format(saved));
     } else {
       startedAt = performance.now();
       running = true;
-      requestAnimationFrame(tick);
+      say('시작');
     }
-    timeEl.textContent = format(elapsed());
-    updateButtons();
+    cancelAnimationFrame(frame);
+    tick();
+    drawTitle();
+    drawControls();
+    keepAwake();
+    save();
   }
 
   function lap() {
     if (!running) return;
-    const total = elapsed();
-    const row = $('laps').insertRow(0);
-    for (const v of [++lapCount, format(total - lastLap), format(total)]) {
-      row.insertCell().textContent = v;
-    }
-    lastLap = total;
+    // 1/100초 단위로 맞춰, 구간 기록의 합이 전체 시간과 항상 일치하게 함
+    laps.push(Math.floor(elapsed() / 10) * 10);
+    addRow(laps.length - 1);
+    markLaps();
     $('table').hidden = false;
-    $('scrollKeys').hidden = !canScroll();
+    $('empty').hidden = true;
+    scroller.scrollTop = 0;
+    drawControls();
+    say(`랩 ${laps.length}, ${format(split(laps.length - 1))}`);
+    save();
   }
 
+  // 실수로 기록을 지우지 않도록 정지 상태에서만 초기화하고, 되돌릴 수 있게 함
   function reset() {
-    running = false;
-    saved = lastLap = lapCount = 0;
-    $('laps').replaceChildren();
-    $('table').hidden = true;
-    $('scrollKeys').hidden = true;
-    timeEl.textContent = format(0);
-    updateButtons();
+    if (running || !saved) return;
+    undoState = { saved, laps };
+    saved = 0;
+    laps = [];
+    drawAll();
+    save();
+    say('초기화했습니다');
+    $('toast').hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, 8000);
   }
 
-  const scroller = $('scroller');
+  function undo() {
+    if (!undoState) return;
+    ({ saved, laps } = undoState);
+    hideToast();
+    drawAll();
+    save();
+    say('기록을 되돌렸습니다');
+  }
+
+  function hideToast() {
+    if ($('toast').contains(document.activeElement)) toggleBtn.focus();
+    $('toast').hidden = true;
+    undoState = null;
+    clearTimeout(toastTimer);
+  }
+
+  async function copyLaps() {
+    const text = ['랩\t구간 기록\t전체 시간',
+      ...laps.map((t, i) => `${i + 1}\t${format(split(i))}\t${format(t)}`)].join('\n');
+    let done = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      done = true;
+    } catch {
+      // 클립보드 기능이 막힌 환경에서는 예전 방식으로 복사
+      const box = document.createElement('textarea');
+      box.value = text;
+      box.className = 'sr';
+      document.body.append(box);
+      box.select();
+      try { done = document.execCommand('copy'); } catch {}
+      box.remove();
+    }
+    $('copy').textContent = done ? '복사됨' : '복사 실패';
+    say(done ? '기록을 복사했습니다' : '기록을 복사하지 못했습니다');
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => { $('copy').textContent = '기록 복사'; }, 2000);
+  }
+
+  // 작동 중에는 휴대폰 화면이 꺼지지 않게 함(지원하는 브라우저만)
+  let wakeLock = null;
+  async function keepAwake() {
+    try {
+      if (running && document.visibilityState === 'visible') {
+        if (!wakeLock || wakeLock.released) wakeLock = await navigator.wakeLock.request('screen');
+      }
+      if (!running && wakeLock) { await wakeLock.release(); wakeLock = null; }
+    } catch {}
+  }
+
+  /* ---------- 스크롤 ---------- */
   const canScroll = () => scroller.scrollHeight > scroller.clientHeight;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const STEP = 82; // 약 두 줄
@@ -173,10 +405,34 @@
     End: () => scroller.scrollHeight
   };
 
-  $('up').addEventListener('click', () => scrollLaps(-STEP));
-  $('down').addEventListener('click', () => scrollLaps(STEP));
+  /* ---------- 테마 ---------- */
+  function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    $('theme').textContent = theme === 'dark' ? '밝게' : '어둡게';
+    document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#282d34' : '#e3e8ee';
+  }
+  $('theme').addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    try { localStorage.setItem(THEME, next); } catch {}
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+    let chosen = null;
+    try { chosen = localStorage.getItem(THEME); } catch {}
+    if (!chosen) setTheme(e.matches ? 'dark' : 'light');
+  });
+
+  /* ---------- 입력 ---------- */
   toggleBtn.addEventListener('click', toggle);
   secondBtn.addEventListener('click', () => running ? lap() : reset());
+  $('up').addEventListener('click', () => scrollLaps(-STEP));
+  $('down').addEventListener('click', () => scrollLaps(STEP));
+  $('copy').addEventListener('click', copyLaps);
+  $('undo').addEventListener('click', undo);
+
+  // 마우스로 누른 버튼에 포커스가 남지 않게 해, 이후 Space가 항상 시작/정지로 동작
+  document.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+
   // e.code를 사용하므로 한글 입력 상태에서도 단축키가 동작함
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -185,13 +441,21 @@
       scrollLaps(scrollKeys[e.code](), e.repeat); // 길게 누르면 계속 스크롤
       return;
     }
-    if (e.repeat) return;
-    if (e.code === 'Space') { e.preventDefault(); toggle(); }
-    else if (e.code === 'KeyL') lap();
-    else if (e.code === 'KeyR') reset();
+    if (e.code === 'Space') {
+      if (e.target.closest?.('button')) return; // Tab으로 고른 버튼은 그 버튼이 눌리게 둠
+      e.preventDefault();
+      if (!e.repeat) toggle();
+    } else if (!e.repeat && e.code === 'KeyL') lap();
+    else if (!e.repeat && e.code === 'KeyR') reset();
   });
-  // 버튼에 포커스가 있을 때 Space가 두 번 처리되는 것을 방지
-  document.addEventListener('keyup', e => { if (e.code === 'Space') e.preventDefault(); });
+
+  document.addEventListener('visibilitychange', keepAwake);
+  setInterval(() => { if (running) drawTitle(); }, 1000);
+
+  setTheme(document.documentElement.dataset.theme);
+  load();
+  drawAll();
+  keepAwake();
 </script>
 </body>
 </html>
