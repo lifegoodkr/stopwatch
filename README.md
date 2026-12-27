@@ -2,7 +2,7 @@
 
 뉴모피즘(Neumorphism) 디자인의 웹 스톱워치입니다. HTML 파일 하나로 되어 있어 설치 없이 브라우저에서 바로 쓸 수 있습니다.
 
-**[스톱워치 열기](https://open0331.github.io/stopwatch/stopwatch.html)**
+**[스톱워치 열기](https://lifegoodkr.github.io/stopwatch/stopwatch.html)**
 
 ## 디자인
 
